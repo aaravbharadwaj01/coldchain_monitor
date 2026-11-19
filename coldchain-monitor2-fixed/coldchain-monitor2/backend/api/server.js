@@ -222,13 +222,22 @@ app.post("/api/sensor-data", async (req, res) => {
             [device_id]
         );
 
-        if (vehicleRows.length === 0) {
+        let vehicleId;
+        if (vehicleRows.length > 0) {
+            vehicleId = vehicleRows[0].id;
+        } else if (device_id === "ESP32-CC-001") {
+            // Provision this known sensor on its first upload so the user
+            // does not need to register it through the Vehicles page.
+            const [result] = await pool.query(
+                "INSERT INTO vehicles (plate_number, route, device_id) VALUES (?, ?, ?)",
+                [device_id, "ESP32 Sensor", device_id]
+            );
+            vehicleId = result.insertId;
+        } else {
             return res.status(404).json({
                 error: "Unknown device"
             });
         }
-
-        const vehicleId = vehicleRows[0].id;
 
         await pool.query(
             `INSERT INTO sensor_readings
