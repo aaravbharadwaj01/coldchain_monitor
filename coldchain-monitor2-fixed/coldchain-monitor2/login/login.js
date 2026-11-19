@@ -1,168 +1,153 @@
-// =====================================================================
-// Cold Chain Monitor — Login
-// =====================================================================
 
+// ==========================================
+// ColdChain Monitor - Login Authentication
+// Backend: Render + Railway MySQL
+// ==========================================
+
+const API_BASE_URL = "https://coldchain-monitor.onrender.com";
+
+// Login form elements
 const loginForm = document.getElementById("loginForm");
-const username = document.getElementById("username");
-const password = document.getElementById("password");
-const remember = document.getElementById("remember");
-const togglePassword = document.getElementById("togglePassword");
-const loginBtn = document.getElementById("loginBtn");
+const usernameInput = document.getElementById("username");
+const passwordInput = document.getElementById("password");
+const rememberCheckbox = document.getElementById("remember");
+const loginButton = document.getElementById("loginBtn");
 const message = document.getElementById("message");
 
-// =====================================================================
-// Show / Hide Password
-// =====================================================================
-togglePassword.addEventListener("click", () => {
-    if (password.type === "password") {
-        password.type = "text";
-        togglePassword.classList.remove("fa-eye");
-        togglePassword.classList.add("fa-eye-slash");
-    } else {
-        password.type = "password";
-        togglePassword.classList.remove("fa-eye-slash");
-        togglePassword.classList.add("fa-eye");
+// Display messages
+function showMessage(text, type = "error") {
+    if (!message) return;
+
+    message.textContent = text;
+    message.style.display = "block";
+
+    message.classList.remove("error", "success");
+    message.classList.add(type);
+}
+
+// Hide messages
+function hideMessage() {
+    if (!message) return;
+
+    message.textContent = "";
+    message.style.display = "none";
+}
+
+// Password visibility toggle
+const togglePassword = document.getElementById("togglePassword");
+
+if (togglePassword && passwordInput) {
+    togglePassword.addEventListener("click", () => {
+        const isPassword = passwordInput.type === "password";
+
+        passwordInput.type = isPassword ? "text" : "password";
+        togglePassword.textContent = isPassword ? "Hide" : "Show";
+    });
+}
+
+// Restore remembered email
+document.addEventListener("DOMContentLoaded", () => {
+    const savedEmail = localStorage.getItem("rememberedEmail");
+
+    if (savedEmail && usernameInput) {
+        usernameInput.value = savedEmail;
+
+        if (rememberCheckbox) {
+            rememberCheckbox.checked = true;
+        }
     }
 });
 
-// =====================================================================
-// Remember User
-// =====================================================================
-window.onload = () => {
-    const savedUser = localStorage.getItem("rememberUser");
-    if (savedUser) {
-        username.value = savedUser;
-        remember.checked = true;
-    }
-};
+// Login form submission
+if (loginForm) {
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideMessage();
 
-// =====================================================================
-// Login
-// =====================================================================
-loginForm.addEventListener("submit", function(e){
+        const email = usernameInput?.value.trim().toLowerCase();
+        const password = passwordInput?.value;
 
-    e.preventDefault();
-
-    const user = username.value.trim();
-    const pass = password.value.trim();
-
-    message.innerHTML = "";
-    message.className = "message";
-
-    if(user===""){
-        showError("Please enter your email.");
-        username.focus();
-        return;
-    }
-
-    if(pass===""){
-        showError("Please enter your password.");
-        password.focus();
-        return;
-    }
-
-    loginBtn.disabled = true;
-    loginBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Logging In...`;
-
-    // =================================================================
-    // 🔌 BACKEND / SQL INTEGRATION POINT
-    // -----------------------------------------------------------------
-    // Replace the setTimeout() demo block below with a real call to the
-    // backend authentication endpoint, which checks the submitted
-    // credentials against the SQL `users` table (passwords stored as
-    // bcrypt hashes, never in plain text) and returns a session token
-    // / JWT on success. See backend/api/server.js -> POST /api/auth/login
-    // and backend/database/schema.sql -> `users` table.
-    //
-    // Example real implementation:
-    //
-    // try {
-    //   const res = await fetch("/api/auth/login", {
-    //     method: "POST",
-    //     headers: { "Content-Type": "application/json" },
-    //     body: JSON.stringify({ email: user, password: pass })
-    //   });
-    //   if(!res.ok) throw new Error("Invalid credentials");
-    //   const { token, user: userData } = await res.json();
-    //   localStorage.setItem("isLoggedIn", "true");
-    //   localStorage.setItem("authToken", token);
-    //   localStorage.setItem("loggedInUser", userData.name);
-    //   if(remember.checked) localStorage.setItem("rememberUser", user);
-    //   else localStorage.removeItem("rememberUser");
-    //   showSuccess("Login Successful");
-    //   setTimeout(()=> window.location.href = "../dashboard/dashboard.html", 1000);
-    // } catch (err) {
-    //   showError("Invalid Email or Password");
-    //   loginBtn.disabled = false;
-    //   loginBtn.innerHTML = "Login";
-    // }
-    // =================================================================
-
-    // ---- Demo/mock login (no backend yet) ----
-    setTimeout(()=>{
-
-        if(user==="admin" && pass==="admin123"){
-
-            localStorage.setItem("isLoggedIn","true");
-            localStorage.setItem("loggedInUser",user);
-
-            if(remember.checked){
-                localStorage.setItem("rememberUser",user);
-            }else{
-                localStorage.removeItem("rememberUser");
-            }
-
-            showSuccess("Login Successful");
-
-            setTimeout(()=>{
-                window.location.href="../dashboard/dashboard.html";
-            },1000);
-
-        } else {
-
-            showError("Invalid Email or Password");
-            loginBtn.disabled=false;
-            loginBtn.innerHTML="Login";
-
+        if (!email || !password) {
+            showMessage("Please enter your email and password.");
+            return;
         }
 
-    },1500);
+        const originalButtonText = loginButton?.textContent || "Login";
 
-});
+        if (loginButton) {
+            loginButton.disabled = true;
+            loginButton.textContent = "Signing in...";
+        }
 
-// =====================================================================
-// Forgot Password
-// =====================================================================
-document.getElementById("forgotPassword").addEventListener("click",(e)=>{
-    e.preventDefault();
-    window.location.href = "forgot-password.html";
-});
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/auth/login`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                }
+            );
 
-// =====================================================================
-// Success / Error helpers
-// =====================================================================
-function showSuccess(text){
-    message.className="message success";
-    message.innerHTML=`<i class="fa-solid fa-circle-check"></i> ${text}`;
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Invalid email or password."
+                );
+            }
+
+            if (!data.token) {
+                throw new Error(
+                    "Authentication token was not received from the server."
+                );
+            }
+
+            // Store authentication details
+            localStorage.setItem("isLoggedIn", "true");
+            localStorage.setItem("authToken", data.token);
+            localStorage.setItem(
+                "loggedInUser",
+                data.user?.name || email
+            );
+
+            // Remember email if selected
+            if (rememberCheckbox?.checked) {
+                localStorage.setItem("rememberedEmail", email);
+            } else {
+                localStorage.removeItem("rememberedEmail");
+            }
+
+            showMessage("Login successful! Redirecting...", "success");
+
+            // Redirect to dashboard
+            setTimeout(() => {
+                window.location.href = "../dashboard/dashboard.html";
+            }, 700);
+
+        } catch (error) {
+            console.error("Login error:", error);
+
+            if (error instanceof TypeError) {
+                showMessage(
+                    "Unable to connect to the server. Please check your connection."
+                );
+            } else {
+                showMessage(
+                    error.message || "Login failed. Please try again."
+                );
+            }
+
+        } finally {
+            if (loginButton) {
+                loginButton.disabled = false;
+                loginButton.textContent = originalButtonText;
+            }
+        }
+    });
 }
-
-function showError(text){
-    message.className="message error";
-    message.innerHTML=`<i class="fa-solid fa-circle-xmark"></i> ${text}`;
-}
-
-// =====================================================================
-// Enter Key submits form
-// =====================================================================
-document.addEventListener("keydown",(e)=>{
-    if(e.key==="Enter"){
-        loginForm.requestSubmit();
-    }
-});
-
-// =====================================================================
-// Auto Login (uncomment once real session validation is in place)
-// =====================================================================
-// if(localStorage.getItem("isLoggedIn")==="true"){
-//     window.location.href="../dashboard/dashboard.html";
-// }
