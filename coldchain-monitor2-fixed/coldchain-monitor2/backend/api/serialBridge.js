@@ -7,7 +7,7 @@ const axios = require("axios");
 // ===============================
 
 const port = new SerialPort({
-    path: "COM5",
+    path: "COM3",
     baudRate: 115200
 });
 
